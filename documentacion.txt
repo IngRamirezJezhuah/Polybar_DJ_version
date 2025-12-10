@@ -1,0 +1,307 @@
+Excelente 🔥 ya estás en el punto **correcto**: la barra funciona y ahora toca **aprender a dominarla** sin perder tiempo recargando a mano ni leyendo docs caóticas.
+
+Voy a darte **una guía práctica**, no teoría seca.
+La idea es que Polybar pase de *“funciona”* a *“esto ya parece mío”*.
+
+---
+
+# 🧭 GUÍA REALISTA DE POLYBAR (en orden lógico)
+
+## 1️⃣ Cómo pensar Polybar (modelo mental)
+
+Polybar se divide en **4 capas**:
+
+```
+Barra
+ ├── Estilo (colores, fuentes, altura)
+ ├── Layout (left / center / right)
+ ├── Módulos internos
+ └── Módulos externos (scripts)
+```
+
+Tú ya tienes:
+
+* ✅ Barra
+* ✅ Módulos internos
+* ✅ Layout funcionando
+
+Ahora toca **extender**, no reinventar.
+
+---
+
+## 2️⃣ Documentación que SÍ vale la pena
+
+El repo que pasaste es el correcto, pero no todo se lee igual.
+
+### ✅ Lo importante del repo oficial
+
+👉 **README + Wiki**
+[https://github.com/polybar/polybar](https://github.com/polybar/polybar)
+
+Enfócate solo en:
+
+* `Configuration`
+* `Modules`
+* `Formatting`
+
+❌ Ignora por ahora:
+
+* Build from source
+* Internals en C++
+* Troubleshooting raro
+
+---
+
+## 3️⃣ Tipos de módulos (esto es clave)
+
+En Polybar solo existen **3 tipos reales**:
+
+### 🟢 Módulos internos
+
+Ejemplos:
+
+```ini
+type = internal/cpu
+type = internal/xworkspaces
+type = internal/network
+```
+
+✔ Estables
+✔ Bajo mantenimiento
+❌ Poco personalizables
+
+---
+
+### 🟡 Módulos custom/script (TU terreno)
+
+Ejemplo:
+
+```ini
+type = custom/script
+exec = ~/.config/polybar/scripts/script.py
+interval = 1
+```
+
+✔ Python
+✔ Bash
+✔ Rust
+✔ Cualquier cosa
+✅ **Aquí está el poder real**
+
+---
+
+### 🔴 Módulos custom/ipc (nivel más pro)
+
+Usan IPC:
+
+```bash
+polybar-msg hook module_name 1
+```
+
+Se usan para:
+
+* Toggles
+* Estados dinámicos
+* Actions
+
+Llegaremos ahí luego.
+
+---
+
+## 4️⃣ Desarrollo rápido (NO perder tiempo)
+
+Esto es IMPORTANTÍSIMO.
+
+### ✅ Recarga sin cerrar sesión
+
+Tu config ya tiene esto (bien hecho):
+
+```ini
+[settings]
+screenchange-reload = true
+```
+
+Ahora crea un **script de lanzamiento**:
+
+### `~/.config/polybar/launch.sh`
+
+```bash
+#!/usr/bin/env bash
+
+pkill polybar
+polybar main &
+```
+
+Permisos:
+
+```bash
+chmod +x ~/.config/polybar/launch.sh
+```
+
+Ejecuta siempre:
+
+```bash
+~/.config/polybar/launch.sh
+```
+
+👉 Cambias config → ejecutas script → listo
+
+---
+
+### ✅ Recarga SOLO módulos (más pro)
+
+Si activas IPC:
+
+```ini
+enable-ipc = true
+```
+
+Puedes hacer:
+
+```bash
+polybar-msg cmd restart
+```
+
+Y Polybar se recarga **sin parpadear**.
+
+---
+
+## 5️⃣ Desarrollo cómodo de scripts Python
+
+### 🔹 Regla de oro
+
+Un script Polybar debe:
+
+* Imprimir **una sola línea**
+* Salir rápido
+* No quedarse colgado
+
+---
+
+### 📌 Estructura base recomendada
+
+```
+~/.config/polybar/
+├── config.ini
+├── launch.sh
+└── scripts/
+    ├── cpu.py
+    ├── gpu.py
+    ├── net.py
+    └── volume.py
+```
+
+---
+
+### 📌 Ejemplo REAL (CPU + color)
+
+```python
+#!/usr/bin/env python3
+import psutil
+
+cpu = psutil.cpu_percent()
+color = "#A6E3A1" if cpu < 50 else "#F9E2AF" if cpu < 80 else "#F38BA8"
+
+print(f"%{{F{color}}}CPU {cpu}%{{F-}}")
+```
+
+Config:
+
+```ini
+[module/cpu_py]
+type = custom/script
+exec = ~/.config/polybar/scripts/cpu.py
+interval = 1
+```
+
+---
+
+## 6️⃣ Clicks, scroll y acciones
+
+Esto vuelve el panel **interactivo**.
+
+```ini
+click-left = kitty htop
+click-right = notify-send "CPU status"
+scroll-up = exec:kitty cpupower frequency-info
+```
+
+Funciona con:
+
+* Python
+* Apps
+* Shell
+* IPC
+
+---
+
+## 7️⃣ Formato y “magia visual”
+
+Polybar usa **format tags**:
+
+```text
+%{F#RRGGBB}  color
+%{B#RRGGBB}  background
+%{+u}        underline
+%{A:cmd:}   acción click
+```
+
+Ejemplo:
+
+```text
+%{A:kitty:}%{F#89b4fa}Terminal%{F-}%{A}
+```
+
+---
+
+## 8️⃣ Cosas que puedes implementar (ideas reales)
+
+Para tu setup específicamente:
+
+✅ NVIDIA GPU usage
+✅ Estado de Hyprland (cuando vuelvas)
+✅ VPN
+✅ WiFi quality
+✅ Audio sink
+✅ Monitor temperatura CPU/GPU
+✅ Playerctl (Spotify)
+✅ Script de energía (power profiles)
+
+Todo con Python.
+
+---
+
+## 9️⃣ Flujo recomendado (aprendizaje sólido)
+
+Orden que **sí funciona**:
+
+1️⃣ Ajusta estética del bar
+2️⃣ Aprende format tags
+3️⃣ Scripts simples en Python
+4️⃣ Clicks & acciones
+5️⃣ IPC / hooks
+6️⃣ Migrar lógica a Qt (si quieres GUI real)
+
+---
+
+## ✅ Lo más importante
+
+Polybar NO es el fin.
+Es tu **laboratorio**.
+
+Lo que aprendas aquí:
+
+* Lo llevarás a Qt
+* Lo llevarás a Waybar
+* Lo llevarás a tu panel propio
+
+---
+
+## 🔜 Siguiente paso (elije uno)
+
+1️⃣ Crear **tu primer módulo Python real** (GPU / temp)
+2️⃣ Organizar el config como proyecto serio
+3️⃣ Estilizar la barra (fuentes, iconos Nerd Font)
+4️⃣ Hacer un módulo con estado + click + notify
+
+Dime cuál y lo armamos **línea por línea** 😎🐧
